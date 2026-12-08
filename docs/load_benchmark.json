@@ -1,0 +1,10 @@
+{
+  "total_requests": 1000.0,
+  "throughput_rps": 808.2,
+  "cache_hit_and_coalesced_rate_pct": 99.0,
+  "cache_hits": 961.0,
+  "coalesced_stampede_requests": 29.0,
+  "cache_misses": 10.0,
+  "p95_cache_miss_ms": 249.76,
+  "p95_cache_hit_ms": 3.19
+}
