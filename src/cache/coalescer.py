@@ -12,7 +12,7 @@ class RequestCoalescer:
         self._in_flight: dict[str, asyncio.Task[object]] = {}
 
     async def execute(self, key: str, fn: Callable[[], Awaitable[T]]) -> tuple[T, bool]:
-        "Returns (result, was_coalesced). Uses asyncio.shield so client disconnect won't kill peers."
+        "Returns (result, was_coalesced). Uses asyncio.shield for peer isolation."
         existing = self._in_flight.get(key)
         if existing is not None:
             res = await asyncio.shield(existing)

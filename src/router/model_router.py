@@ -10,7 +10,7 @@ _COMPLEX_RE = re.compile(
 
 
 class ModelRouter:
-    "Routes simple queries to fast_model and complex SRE/JSON tasks to strong_model with CB fallback."
+    "Routes queries by complexity with Circuit Breaker fallback."
 
     def __init__(self) -> None:
         self.fast_cb = CircuitBreaker(
