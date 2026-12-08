@@ -36,10 +36,14 @@ def test_dual_rate_limiter_rps_and_tpm() -> None:
     assert retry > 0
 
 
+def _cb_state(cb: CircuitBreaker) -> CircuitState:
+    return cb.state
+
+
 def test_circuit_breaker_transitions() -> None:
     cb = CircuitBreaker("fast-backend", failure_threshold=2, recovery_timeout=60.0)
     assert cb.state == CircuitState.CLOSED
     cb.record_failure()
     cb.record_failure()
-    assert cb.state == CircuitState.OPEN
+    assert _cb_state(cb) == CircuitState.OPEN
     assert cb.allow_request() is False
