@@ -28,6 +28,8 @@ flowchart TD
 
 ## Load Benchmark (1,000 Requests, Zipf Workload, 25 Concurrency)
 
+> **Benchmark Methodology:** Measures pure gateway routing, NumPy vector cache, and Singleflight coalescing overhead under `GATEWAY_MODE=mock` (simulating ~250 ms upstream p95 latency on cache misses without GPU inference bottlenecks).
+
 | Metric | Result | Engineering Impact |
 | :--- | :---: | :--- |
 | Throughput | **808.2 RPS** | Async non-blocking FastAPI + vectorized NumPy matrix lookup |
@@ -63,6 +65,9 @@ pip install -r requirements.txt
 ruff check src tests locustfile.py && mypy src tests && pytest
 PYTHONPATH=src python src/evaluation/load_benchmark.py
 PYTHONPATH=src uvicorn api.main:app --host 127.0.0.1 --port 8003
+# Connect Projects #1-#3 to this gateway as a drop-in OpenAI proxy:
+# GATEWAY_MODE=live LLM_BASE_URL=http://127.0.0.1:8003/v1
+#
 # Full Observability Stack (Gateway + Prometheus + Grafana):
 # docker compose up --build
 ```
@@ -86,6 +91,7 @@ llm-gateway-serving/
 ├── tests/                          # Automated test suite
 ├── docker-compose.yml              # Gateway + Prometheus + Grafana stack
 ├── Dockerfile                      # Production container image
+├── prometheus.yml                  # Prometheus scrape configuration (:8003/metrics)
 ├── LICENSE                         # Apache 2.0 License
 └── pyproject.toml                  # Ruff, Mypy (strict) & Pytest config
 ```
