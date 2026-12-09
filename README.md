@@ -55,23 +55,30 @@ PYTHONPATH=src uvicorn api.main:app --host 127.0.0.1 --port 8003
 
 ## Repository Structure
 
-\\\	ext
+```text
 llm-gateway-serving/
-├── src/                          # Основной исходный код (API, кэш, роутер, безопасность)
-├── tests/                        # Модульные и интеграционные тесты
-├── Dockerfile                    # Контейнеризация сервиса
-├── docker-compose.yml            # Стек мониторинга (Prometheus + Grafana)
-└── README.md                     # Описание проекта
-\\\
+├── .github/workflows/ci.yml        # Automated Ruff, Mypy --strict & Pytest CI
+├── docs/                           # Documentation & load benchmark
+├── src/                            # Gateway core, cache, resilience, router, security
+├── tests/                          # Automated test suite
+├── docker-compose.yml              # Gateway + Prometheus + Grafana stack
+├── Dockerfile                      # Production container image
+├── LICENSE                         # Apache 2.0 License
+└── pyproject.toml                  # Ruff, Mypy (strict) & Pytest config
+```
 
 ## Configuration
 
-Основные переменные окружения для настройки сервиса описаны в конфигурационном файле репозитория.
+| Variable | Description | Default |
+| :--- | :--- | :--- |
+| `GATEWAY_MODE` | Execution mode: `live` or `mock` | `mock` |
+| `FAST_MODEL` | Lightweight model for simple queries | `qwen2.5:1.5b` |
+| `STRONG_MODEL` | Primary model for complex tasks | `qwen2.5:3b` |
 
 ## Security & Threat Model
 
-Реализована защита от инъекций, изоляция кэша и механизмы предотвращения перегрузок.
+Hardened against adversarial LLM and infrastructure attacks (see [SECURITY.md](SECURITY.md)).
 
 ## License
 
-Проект распространяется под лицензией Apache 2.0.
+This project is licensed under the Apache 2.0 License - see the [LICENSE](LICENSE) file for details.
