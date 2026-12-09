@@ -14,6 +14,17 @@ from core.schemas import (
 )
 from security.perimeter import estimate_tokens
 
+_SHARED_CLIENT: AsyncOpenAI | None = None
+
+
+def _get_client() -> AsyncOpenAI:
+    global _SHARED_CLIENT
+    if _SHARED_CLIENT is None:
+        _SHARED_CLIENT = AsyncOpenAI(
+            api_key=settings.upstream_api_key, base_url=settings.upstream_base_url
+        )
+    return _SHARED_CLIENT
+
 
 async def call_upstream_llm(
     req: ChatCompletionRequest, target_model: str, clean_messages: list[ChatMessage]
@@ -37,7 +48,7 @@ async def call_upstream_llm(
             ),
         )
 
-    client = AsyncOpenAI(api_key=settings.upstream_api_key, base_url=settings.upstream_base_url)
+    client = _get_client()
     api_msgs = [{"role": m.role, "content": m.content} for m in clean_messages]
     resp = await client.chat.completions.create(
         model=target_model,

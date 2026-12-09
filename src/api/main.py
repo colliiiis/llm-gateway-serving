@@ -2,6 +2,7 @@ import hashlib
 import json
 import time
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Header, HTTPException, Response
 from fastapi.responses import JSONResponse, StreamingResponse
@@ -27,7 +28,17 @@ from security.perimeter import (
     validate_and_sanitize_messages,
 )
 
-app = FastAPI(title="High-Load LLM Gateway & Semantic Cache", version="1.0.0")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    cache.load_snapshot()
+    try:
+        yield
+    finally:
+        cache.save_snapshot()
+
+
+app = FastAPI(title="High-Load LLM Gateway & Semantic Cache", version="1.0.0", lifespan=lifespan)
 limiter = DualRateLimiter(
     settings.rate_limit_rps, settings.rate_limit_burst, settings.rate_limit_tpm
 )

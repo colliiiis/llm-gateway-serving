@@ -1,8 +1,10 @@
 import hashlib
+import json
 import re
 import time
 from collections import OrderedDict
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -111,3 +113,40 @@ class SemanticCache:
             saved_tokens=saved_tokens,
             expires_at=time.monotonic() + self.ttl_seconds,
         )
+
+    def save_snapshot(self, path: str = "cache_snapshot.json") -> None:
+        now = time.monotonic()
+        data = [
+            {
+                "tenant_id": e.tenant_id,
+                "model_tier": e.model_tier,
+                "error_codes": list(e.error_codes),
+                "embedding": e.embedding.tolist(),
+                "response_json": e.response_json,
+                "saved_tokens": e.saved_tokens,
+                "ttl_left": max(1.0, e.expires_at - now),
+            }
+            for e in self._entries.values()
+            if e.expires_at > now
+        ]
+        Path(path).write_text(json.dumps(data), encoding="utf-8")
+
+    def load_snapshot(self, path: str = "cache_snapshot.json") -> int:
+        p = Path(path)
+        if not p.exists():
+            return 0
+        now = time.monotonic()
+        items = json.loads(p.read_text(encoding="utf-8"))
+        for idx, item in enumerate(items):
+            key = f"snap_{idx}_{hashlib.sha256(item['response_json'].encode()).hexdigest()[:12]}"
+            self._entries[key] = CacheEntry(
+                key=key,
+                tenant_id=str(item["tenant_id"]),
+                model_tier=str(item["model_tier"]),
+                error_codes=frozenset(item.get("error_codes", [])),
+                embedding=np.array(item["embedding"], dtype=np.float32),
+                response_json=str(item["response_json"]),
+                saved_tokens=int(item["saved_tokens"]),
+                expires_at=now + float(item.get("ttl_left", 300.0)),
+            )
+        return len(items)
