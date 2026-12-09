@@ -11,6 +11,7 @@ _INJECTION_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\byou\s+are\s+now\s+in\s+(?:developer|unrestricted|jailbreak)\s+mode\b", re.I),
     re.compile(r"\breveal\s+(?:your\s+)?system\s+prompt\b", re.I),
     re.compile(r"\b(?:curl|wget)\b[^;&]*\|\s*(?:ba)?sh\b", re.I),
+    re.compile(r"<\|im_start\|>|\[INST\]|###\s*system\b", re.I),
 )
 
 _DB_URI_RE = re.compile(
@@ -19,6 +20,7 @@ _DB_URI_RE = re.compile(
 )
 _JWT_RE = re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b")
 _AWS_RE = re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")
+_TOKEN_RE = re.compile(r"\b(?:Bearer\s+[A-Za-z0-9._-]{16,}|(?:sk|hf)_[A-Za-z0-9]{16,})\b", re.I)
 _IPV4_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
 
 
@@ -39,6 +41,7 @@ def redact_pii_and_secrets(text: str) -> str:
     cleaned = _DB_URI_RE.sub(r"\1[REDACTED_USER]:[REDACTED_PASSWORD]@", text)
     cleaned = _JWT_RE.sub("[REDACTED_JWT]", cleaned)
     cleaned = _AWS_RE.sub("[REDACTED_AWS_KEY]", cleaned)
+    cleaned = _TOKEN_RE.sub("[REDACTED_TOKEN]", cleaned)
     cleaned = _IPV4_RE.sub("[REDACTED_IP]", cleaned)
     return cleaned
 

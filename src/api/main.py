@@ -75,7 +75,7 @@ def metrics() -> Response:
 @app.post("/v1/chat/completions", response_model=None)
 async def chat_completions(
     req: ChatCompletionRequest,
-    x_api_key: str | None = Header(default=None),
+    x_api_key: str | None = Header(default=None, max_length=256),
     cache_control: str | None = Header(default=None),
 ) -> Response:
     t0 = time.perf_counter()
@@ -129,7 +129,9 @@ async def chat_completions(
                 return res
             except Exception as err:
                 cb.record_failure()
-                raise HTTPException(status_code=502, detail=f"Upstream error: {err}") from err
+                raise HTTPException(
+                    status_code=502, detail="Upstream LLM backend unavailable"
+                ) from err
 
         if bypass_cache:
             resp_obj = await _fetch()
@@ -140,7 +142,7 @@ async def chat_completions(
                 cache_status = "COALESCED"
                 TOKENS_SAVED_TOTAL.inc(resp_obj.usage.total_tokens)
                 COST_SAVED_USD_TOTAL.inc(resp_obj.usage.total_tokens * 0.000002)
-            else:
+            elif req.max_tokens >= 64:
                 cache.store(
                     tenant_id,
                     tier,
